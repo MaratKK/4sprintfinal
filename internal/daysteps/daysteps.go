@@ -2,15 +2,16 @@ package daysteps
 
 import (
 	"fmt"
-	"spentcalories"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Yandex-Practicum/tracker/internal/spentcalories"
 )
 
 const (
 	// Длина одного шага в метрах
-	stepLength = 0.65
+	stepLength float64 = 0.65
 	// Количество метров в одном километре
 	mInKm = 1000
 )
@@ -45,9 +46,9 @@ func DayActionInfo(data string, weight, height float64) string {
 	if steps <= 0 {
 		return ""
 	}
-	distM := steps * stepLength
+	distM := float64(steps) * stepLength
 	distKm := distM / mInKm
-	calories, err := spentcalories.WalkingSpentCalories(weight, height, distKm, duration)
+	calories, err := spentcalories.WalkingSpentCalories(steps, weight, height, duration)
 	if err != nil {
 		fmt.Println(err)
 		return ""
