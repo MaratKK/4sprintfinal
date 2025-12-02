@@ -27,19 +27,17 @@ func parseTraining(data string) (int, string, time.Duration, error) {
 	if err != nil {
 		return 0, "", 0, err
 	}
-	duration, err := time.ParseDuration(parts[2])
+	durationOfActivity, err := time.ParseDuration(parts[2])
 	if err != nil {
 		return 0, "", 0, err
 	}
-	return steps, parts[1], duration, nil
+	return steps, parts[1], durationOfActivity, nil
 }
 
 func distance(steps int, height float64) float64 {
 	// TODO: реализовать функцию
 	lenStepUser := height * stepLengthCoefficient
-	allStep := float64(steps) * lenStepUser
-	dist := allStep / mInKm
-	return dist
+	return float64(steps) * lenStepUser / mInKm
 }
 
 func meanSpeed(steps int, height float64, duration time.Duration) float64 {
@@ -48,8 +46,7 @@ func meanSpeed(steps int, height float64, duration time.Duration) float64 {
 		return 0
 	}
 	dist := distance(steps, height)
-	averageSpeed := dist / duration.Hours()
-	return averageSpeed
+	return dist / duration.Hours()
 }
 
 func TrainingInfo(data string, weight, height float64) (string, error) {
@@ -58,34 +55,34 @@ func TrainingInfo(data string, weight, height float64) (string, error) {
 		log.Println(err)
 		return "", err
 	}
-	var distance float64
-	var meanSpeed float64
+	var dist float64
+	var averageSpeed float64
 	var calories float64
 
 	switch trainingType {
 	case "бег":
-		distance = distance(steps, height)
-		meanSpeed = meanSpeed(steps, height, duration)
+		dist := distance(steps, height)
+		averageSpeed = meanSpeed(steps, height, duration)
 		calories, err = RunningSpentCalories(steps, weight, height, duration)
 		if err != nil {
-			log.Println(err)
 			return "", err
 		}
+		result := fmt.Sprintf("Тип тренировки: Бег\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n",
+			duration.Hours(), dist, averageSpeed, calories)
+		return result, nil
 	case "ходьба":
-		distance = distance(steps, height)
-		meanSpeed = meanSpeed(steps, height, duration)
+		dist = distance(steps, height)
+		averageSpeed = meanSpeed(steps, height, duration)
 		calories, err = WalkingSpentCalories(steps, weight, height, duration)
 		if err != nil {
-			log.Println(err)
 			return "", err
 		}
+		result := fmt.Sprintf("Тип тренировки: Бег\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f\n",
+			duration.Hours(), dist, averageSpeed, calories)
+		return result, nil
 	default:
-		return "", fmt.Errorf("Неизвестный тип тренировки")
+		return "", fmt.Errorf("неизвестный тип тренировки")
 	}
-
-	resultString := fmt.Sprintf("Тип тренировки: %s\nДлительность: %.2f ч.\nДистанция: %.2f км.\nСкорость: %.2f км/ч\nСожгли калорий: %.2f",
-		trainingType, duration.Hours(), distance, meanSpeed, calories)
-	return resultString, nil
 }
 
 func RunningSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
@@ -97,16 +94,14 @@ func RunningSpentCalories(steps int, weight, height float64, duration time.Durat
 		return 0, fmt.Errorf("отрицательный вес")
 	}
 	if height <= 0 {
-		return 0, fmt.Errorf("Отрицательный рост")
+		return 0, fmt.Errorf("отрицательный рост")
 	}
 	if duration <= 0 {
 		return 0, fmt.Errorf("отрицательная продолжительность")
 	}
-	speed := meanSpeed(steps, height, duration)
-	durationInMinutes := duration.Minutes()
-	userOne := weight * speed * durationInMinutes
-	resultCalories := userOne / minInH
-	return resultCalories, nil
+	averageSpeed := meanSpeed(steps, height, duration)
+	calorise := weight * averageSpeed * duration.Minutes() / minInH
+	return calorise, nil
 }
 
 func WalkingSpentCalories(steps int, weight, height float64, duration time.Duration) (float64, error) {
@@ -118,15 +113,14 @@ func WalkingSpentCalories(steps int, weight, height float64, duration time.Durat
 		return 0, fmt.Errorf("отрицательный вес")
 	}
 	if height <= 0 {
-		return 0, fmt.Errorf("Отрицательный рост")
+		return 0, fmt.Errorf("отрицательный рост")
 	}
 	if duration <= 0 {
 		return 0, fmt.Errorf("отрицательная продолжительность")
 	}
-	speed := meanSpeed(steps, height, duration)
-	durationInMinutes := duration.Minutes()
-	userOne := weight * speed * durationInMinutes
-	resultCalories := userOne / minInH
-	result := resultCalories * walkingCaloriesCoefficient
-	return result, nil
+	averageSpeed := meanSpeed(steps, height, duration)
+
+	calories := weight * averageSpeed * duration.Minutes() / minInH
+
+	return calories * walkingCaloriesCoefficient, nil
 }
